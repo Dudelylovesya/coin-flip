@@ -79,4 +79,150 @@
       background: #1e293b;
       color: white;
       font-size: 1rem;
-      margin-bottom:
+      margin-bottom: 16px;
+      outline: none;
+    }
+    input:focus { border-color: #fbbf24; }
+
+    button {
+      background: #fbbf24;
+      color: #0f172a;
+      border: none;
+      padding: 14px 36px;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    button:hover { background: #f59e0b; }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .history {
+      margin-top: 40px;
+      text-align: left;
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 18px 16px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .history h3 { font-size: 0.85rem; margin-bottom: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+    .history-item {
+      padding: 9px 0;
+      border-bottom: 1px solid #334155;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .heads-text { color: #fbbf24; font-weight: 600; }
+    .tails-text { color: #cbd5e1; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Coin Flip</h1>
+    <p class="subtitle">Let fate decide</p>
+
+    <input type="text" id="decision" placeholder="What are you deciding? (optional)" />
+
+    <div class="coin-wrapper">
+      <div class="coin" id="coin">
+        <div class="side heads">H</div>
+        <div class="side tails">T</div>
+      </div>
+    </div>
+
+    <div class="result" id="result">Ready</div>
+
+    <button id="flipBtn">Flip Coin</button>
+
+    <div class="history">
+      <h3>History</h3>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    const coin = document.getElementById('coin');
+    const flipBtn = document.getElementById('flipBtn');
+    const resultEl = document.getElementById('result');
+    const decisionInput = document.getElementById('decision');
+    const historyList = document.getElementById('historyList');
+
+    let isFlipping = false;
+    const history = [];
+
+    // Simple coin flip sound using Web Audio API
+    function playFlipSound() {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(800, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.15);
+
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start();
+      osc.stop(ctx.currentTime + 0.3);
+    }
+
+    flipBtn.addEventListener('click', flip);
+
+    function flip() {
+      if (isFlipping) return;
+      isFlipping = true;
+      flipBtn.disabled = true;
+      resultEl.textContent = 'Flipping...';
+
+      playFlipSound();
+
+      const isHeads = Math.random() < 0.5;
+      const spins = 8 + Math.floor(Math.random() * 4); // 8–11 full spins
+      const finalRotation = isHeads ? spins * 360 : spins * 360 + 180;
+
+      coin.style.transition = 'transform 1.4s cubic-bezier(0.33, 1, 0.68, 1)';
+      coin.style.transform = `rotateY(${finalRotation}deg)`;
+
+      setTimeout(() => {
+        const outcome = isHeads ? 'Heads' : 'Tails';
+        const decision = decisionInput.value.trim();
+        resultEl.textContent = decision ? `${outcome} — ${decision}` : outcome;
+        resultEl.style.color = isHeads ? '#fbbf24' : '#cbd5e1';
+
+        history.unshift({
+          outcome,
+          decision,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        if (history.length > 12) history.pop();
+        renderHistory();
+
+        isFlipping = false;
+        flipBtn.disabled = false;
+      }, 1400);
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = history.map(item => `
+        <div class="history-item">
+          <span class="${item.outcome.toLowerCase()}-text">${item.outcome}</span>
+          <span style="color:#94a3b8; flex:1; margin:0 12px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+            ${item.decision || '—'}
+          </span>
+          <span style="color:#64748b; font-size:0.8rem;">${item.time}</span>
+        </div>
+      `).join('');
+    }
+  </script>
+</body>
+</html>
